@@ -7,3 +7,6 @@ alembic:
 ruff:
 	uv run ruff check . --fix
 	uv run ruff format .
+
+run:
+	PYTHONPATH=app uv run uvicorn main:app --reload
