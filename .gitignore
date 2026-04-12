@@ -1,7 +1,7 @@
 # .gitignore for Python projects
 database.db
 /alembic
-
+.ruff_cache
 
 # Python compiled files
 __pycache__/
