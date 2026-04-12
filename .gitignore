@@ -1,0 +1,64 @@
+# Python compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.env/
+.env
+.venv/
+.venv
+ENV/
+env/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+.pytest_cache/
+
+# Distribution artifacts
+*.egg
+*.whl
+*.tar.gz
+
+# IDE / editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and runtime
+*.log
+*.tmp
+*.pid
+
+# Local environment and secrets
+.env.local
+.env.*.local
+
+# Mypy
+.mypy_cache/
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*
+
+# SQLite database files
+*.sqlite3
+
+# Python bytecode cache directories
+__pypackages__/
+
+# Poetry
+poetry.lock
+
+# Pyright
+pyrightconfig.json
