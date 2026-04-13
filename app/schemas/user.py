@@ -6,7 +6,8 @@ class CreateUserRequest(BaseModel):
     password: str = Field(min_length=6)
 
 
-class CreateUserResponse(CreateUserRequest):
+class CreateUserResponse(BaseModel):
+    email: EmailStr
     public_id: UUID4
 
 

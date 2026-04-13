@@ -9,4 +9,4 @@ ruff:
 	uv run ruff format .
 
 run:
-	PYTHONPATH=app uv run uvicorn main:app --reload
+	PYTHONPATH=. uv run python3 app/main.py
