@@ -1,6 +1,6 @@
 from database import get_db
 from fastapi import Depends, APIRouter, HTTPException
-from models import Application
+from models import Application, User
 from sqlalchemy.orm import Session
 from schemas.application import (
     CreateApplicationRequest,
@@ -10,7 +10,7 @@ from schemas.application import (
     PutApplicationResponse,
 )
 from schemas.common import ResponseMessage
-from security import decode_token
+from security import get_current_owner
 from pydantic import UUID4
 
 route = APIRouter(prefix="/applicantion", tags=["Aplicações"])
@@ -20,27 +20,25 @@ route = APIRouter(prefix="/applicantion", tags=["Aplicações"])
 def get_application(
     public_id: UUID4 = None,
     db: Session = Depends(get_db),
-    token: dict = Depends(decode_token),
+    user: User = Depends(get_current_owner),
 ):
     if public_id:
         return (
             db.query(Application)
-            .filter(
-                Application.public_id == public_id, Application.owner_id == token["sub"]
-            )
+            .filter(Application.public_id == public_id, Application.owner_id == user.id)
             .first()
         )
 
-    return db.query(Application).filter(Application.owner_id == token["sub"]).all()
+    return db.query(Application).filter(Application.owner_id == user.id).all()
 
 
 @route.post("", response_model=CreateApplicationResponse)
 def create_application(
     application: CreateApplicationRequest,
     db: Session = Depends(get_db),
-    token: dict = Depends(decode_token),
+    user: User = Depends(get_current_owner),
 ):
-    new_application = Application(name=application.name, owner_id=token["sub"])
+    new_application = Application(name=application.name, owner_id=user.id)
     db.add(new_application)
     db.commit()
     db.refresh(new_application)
@@ -51,13 +49,13 @@ def create_application(
 def update_application(
     application: PutApplicationRequest,
     db: Session = Depends(get_db),
-    token: dict = Depends(decode_token),
+    user: User = Depends(get_current_owner),
 ):
     has_application = (
         db.query(Application)
         .filter(
             Application.public_id == application.public_id,
-            Application.owner_id == token["sub"],
+            Application.owner_id == user.id,
         )
         .first()
     )
@@ -74,13 +72,13 @@ def update_application(
 
 @route.delete("", response_model=ResponseMessage)
 def delete_application(
-    public_id: UUID4, db: Session = Depends(get_db), token: dict = Depends(decode_token)
+    public_id: UUID4,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_owner),
 ):
     has_application = (
         db.query(Application)
-        .filter(
-            Application.public_id == public_id, Application.owner_id == token["sub"]
-        )
+        .filter(Application.public_id == public_id, Application.owner_id == user.id)
         .first()
     )
 

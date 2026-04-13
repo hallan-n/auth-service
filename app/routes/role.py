@@ -1,10 +1,10 @@
 from database import get_db
 from fastapi import Depends, APIRouter, HTTPException
-from models import Role, Application
+from models import Role, Application, User
 from sqlalchemy.orm import Session
 from schemas.common import ResponseMessage
 from schemas.role import CreateRoleRequest, CreateRoleResponse
-from security import decode_token
+from security import get_current_owner
 from pydantic import UUID4
 
 route = APIRouter(prefix="/role", tags=["Regras"])
@@ -18,14 +18,14 @@ def get_role(
     application_public_id: UUID4,
     id: int = None,
     db: Session = Depends(get_db),
-    token: dict = Depends(decode_token),
+    user: User = Depends(get_current_owner),
 ):
     if id:
         return (
             db.query(Role)
             .join(Application)
             .filter(
-                Application.owner_id == token["sub"],
+                Application.owner_id == user.id,
                 Application.public_id == application_public_id,
                 Role.id == id,
             )
@@ -36,7 +36,7 @@ def get_role(
         db.query(Role)
         .join(Application)
         .filter(
-            Application.owner_id == token["sub"],
+            Application.owner_id == user.id,
             Application.public_id == application_public_id,
         )
         .all()
@@ -48,12 +48,12 @@ def create_role(
     role: CreateRoleRequest,
     application_public_id: UUID4,
     db: Session = Depends(get_db),
-    token: dict = Depends(decode_token),
+    user: User = Depends(get_current_owner),
 ):
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["sub"],
+            Application.owner_id == user.id,
             Application.public_id == application_public_id,
         )
         .first()
@@ -73,12 +73,12 @@ def update_role(
     role: CreateRoleResponse,
     application_public_id: UUID4,
     db: Session = Depends(get_db),
-    token: dict = Depends(decode_token),
+    user: User = Depends(get_current_owner),
 ):
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["sub"],
+            Application.owner_id == user.id,
             Application.public_id == application_public_id,
         )
         .first()
@@ -90,7 +90,7 @@ def update_role(
     has_role = (
         db.query(Role)
         .join(Application)
-        .filter(Application.owner_id == token["sub"], Role.id == role.id)
+        .filter(Application.owner_id == user.id, Role.id == role.id)
         .first()
     )
 
@@ -109,12 +109,12 @@ def delete_role(
     id: int,
     application_public_id: UUID4,
     db: Session = Depends(get_db),
-    token: dict = Depends(decode_token),
+    user: User = Depends(get_current_owner),
 ):
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["sub"],
+            Application.owner_id == user.id,
             Application.public_id == application_public_id,
         )
         .first()
@@ -126,7 +126,7 @@ def delete_role(
     has_role = (
         db.query(Role)
         .join(Application)
-        .filter(Application.owner_id == token["sub"], Role.id == id)
+        .filter(Application.owner_id == user.id, Role.id == id)
         .first()
     )
 
