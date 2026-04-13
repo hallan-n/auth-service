@@ -1,10 +1,17 @@
-from schemas.app_user import CreateAppUserRequest, CreateAppUserResponse
+from schemas.app_user import (
+    AuthAppUserRequest,
+    CreateAppUserRequest,
+    CreateAppUserResponse,
+    GetAppUserResponse,
+    PutAppUserRequest,
+    PutAppUserResponse,
+)
 from database import get_db
 from fastapi import Depends, APIRouter, HTTPException
 from models import Role, Application, AppUser
 from sqlalchemy.orm import Session
 from schemas.common import ResponseMessage
-from security import decode_token, hashed
+from security import check_hash, create_access_token, decode_token, hashed
 from pydantic import UUID4
 
 route = APIRouter(prefix="/app_user", tags=["Usuários dos Apps"])
@@ -12,7 +19,7 @@ route = APIRouter(prefix="/app_user", tags=["Usuários dos Apps"])
 
 @route.get(
     "/{application_public_id}",
-    response_model=CreateAppUserResponse | list[CreateAppUserResponse],
+    response_model=GetAppUserResponse | list[GetAppUserResponse],
 )
 def get_app_user(
     application_public_id: UUID4,
@@ -24,7 +31,7 @@ def get_app_user(
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .first()
@@ -38,7 +45,7 @@ def get_app_user(
             db.query(AppUser)
             .join(Application)
             .filter(
-                Application.owner_id == token["id"],
+                Application.owner_id == token["sub"],
                 Application.public_id == application_public_id,
                 AppUser.id == id,
             )
@@ -54,7 +61,7 @@ def get_app_user(
         db.query(AppUser)
         .join(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .all()
@@ -71,7 +78,7 @@ def create_app_user(
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .first()
@@ -84,7 +91,7 @@ def create_app_user(
         db.query(AppUser)
         .join(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
             AppUser.email == app_user.email,
         )
@@ -97,7 +104,7 @@ def create_app_user(
     new_app_user = AppUser(
         email=app_user.email,
         password=hashed(app_user.password),
-        user_id=token["id"],
+        user_id=token["sub"],
         application_id=has_application.id,
     )
 
@@ -107,17 +114,17 @@ def create_app_user(
     return new_app_user
 
 
-@route.put("/{application_public_id}", response_model=CreateAppUserResponse)
+@route.put("/{application_public_id}", response_model=PutAppUserResponse)
 def update_app_user(
     application_public_id: UUID4,
-    app_user: CreateAppUserResponse,
+    app_user: PutAppUserRequest,
     db: Session = Depends(get_db),
     token: dict = Depends(decode_token),
 ):
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .first()
@@ -130,7 +137,7 @@ def update_app_user(
         db.query(AppUser)
         .join(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
             AppUser.id == app_user.id,
         )
@@ -145,7 +152,7 @@ def update_app_user(
             db.query(Role)
             .join(Application)
             .filter(
-                Application.owner_id == token["id"],
+                Application.owner_id == token["sub"],
                 Application.public_id == application_public_id,
                 Role.id == app_user.role_id,
             )
@@ -159,7 +166,7 @@ def update_app_user(
         db.query(AppUser)
         .join(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
             AppUser.email == app_user.email,
         )
@@ -170,7 +177,6 @@ def update_app_user(
         raise HTTPException(400, "Email em uso")
 
     has_app_user.email = app_user.email
-    has_app_user.password = hashed(app_user.password)
     has_app_user.role_id = app_user.role_id
 
     db.commit()
@@ -178,7 +184,7 @@ def update_app_user(
     return has_app_user
 
 
-@route.delete("/{application_public_id}")
+@route.delete("/{application_public_id}", response_model=ResponseMessage)
 def delete_user_app(
     id: int,
     application_public_id: UUID4,
@@ -188,7 +194,7 @@ def delete_user_app(
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .first()
@@ -201,7 +207,7 @@ def delete_user_app(
         db.query(AppUser)
         .join(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
             AppUser.id == id,
         )
@@ -214,3 +220,44 @@ def delete_user_app(
     db.delete(has_app_user)
     db.commit()
     return ResponseMessage(message="Usuário da aplicação deletado com sucesso!")
+
+
+@route.post("/{application_public_id}/auth")
+def auth_app_user(
+    app_user: AuthAppUserRequest,
+    application_public_id: UUID4,
+    db: Session = Depends(get_db),
+    token: dict = Depends(decode_token),
+):
+    has_application = (
+        db.query(Application)
+        .filter(
+            Application.owner_id == token["sub"],
+            Application.public_id == application_public_id,
+        )
+        .first()
+    )
+
+    if not has_application:
+        raise HTTPException(404, "Aplicação não encontrada")
+
+    has_app_user = (
+        db.query(AppUser)
+        .join(Application)
+        .filter(
+            Application.owner_id == token["sub"],
+            Application.public_id == application_public_id,
+            AppUser.email == app_user.email,
+        )
+        .first()
+    )
+
+    if not has_app_user:
+        raise HTTPException(400, "Usuário da aplicação não encontrado")
+
+    if not check_hash(has_app_user.password, app_user.password):
+        raise HTTPException(404, "Credenciais incorretas.")
+
+    data = {"sub": f"app_user:{has_app_user.id}", "type": "app_user"}
+    access_token = create_access_token(data)
+    return {"access_token": access_token, "token_type": "bearer"}

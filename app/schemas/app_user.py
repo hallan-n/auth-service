@@ -12,3 +12,17 @@ class CreateAppUserResponse(BaseModel):
     password: str
     public_id: UUID4
     role_id: int | None
+
+
+class AuthAppUserRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class GetAppUserResponse(CreateAppUserResponse): ...
+
+
+class PutAppUserRequest(CreateAppUserResponse): ...
+
+
+class PutAppUserResponse(CreateAppUserResponse): ...

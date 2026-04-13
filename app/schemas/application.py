@@ -7,3 +7,12 @@ class CreateApplicationRequest(BaseModel):
 
 class CreateApplicationResponse(CreateApplicationRequest):
     public_id: UUID4
+
+
+class GetApplicationResponse(CreateApplicationResponse): ...
+
+
+class PutApplicationRequest(CreateApplicationResponse): ...
+
+
+class PutApplicationResponse(CreateApplicationResponse): ...

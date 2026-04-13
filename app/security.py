@@ -30,6 +30,11 @@ def create_access_token(data: dict, expires_delta: timedelta = None):
 def decode_token(token: str = Header(...)):
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload["type"] == "app_user":
+            raise HTTPException(401, "Token inválido ou expirado!")
+
         return payload
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(401, "Token inválido ou expirado!")

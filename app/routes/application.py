@@ -2,7 +2,13 @@ from database import get_db
 from fastapi import Depends, APIRouter, HTTPException
 from models import Application
 from sqlalchemy.orm import Session
-from schemas.application import CreateApplicationRequest, CreateApplicationResponse
+from schemas.application import (
+    CreateApplicationRequest,
+    CreateApplicationResponse,
+    GetApplicationResponse,
+    PutApplicationRequest,
+    PutApplicationResponse,
+)
 from schemas.common import ResponseMessage
 from security import decode_token
 from pydantic import UUID4
@@ -10,9 +16,7 @@ from pydantic import UUID4
 route = APIRouter(prefix="/applicantion", tags=["Aplicações"])
 
 
-@route.get(
-    "", response_model=CreateApplicationResponse | list[CreateApplicationResponse]
-)
+@route.get("", response_model=GetApplicationResponse | list[GetApplicationResponse])
 def get_application(
     public_id: UUID4 = None,
     db: Session = Depends(get_db),
@@ -22,12 +26,12 @@ def get_application(
         return (
             db.query(Application)
             .filter(
-                Application.public_id == public_id, Application.owner_id == token["id"]
+                Application.public_id == public_id, Application.owner_id == token["sub"]
             )
             .first()
         )
 
-    return db.query(Application).filter(Application.owner_id == token["id"]).all()
+    return db.query(Application).filter(Application.owner_id == token["sub"]).all()
 
 
 @route.post("", response_model=CreateApplicationResponse)
@@ -36,16 +40,16 @@ def create_application(
     db: Session = Depends(get_db),
     token: dict = Depends(decode_token),
 ):
-    new_application = Application(name=application.name, owner_id=token["id"])
+    new_application = Application(name=application.name, owner_id=token["sub"])
     db.add(new_application)
     db.commit()
     db.refresh(new_application)
     return new_application
 
 
-@route.put("", response_model=CreateApplicationResponse)
+@route.put("", response_model=PutApplicationResponse)
 def update_application(
-    application: CreateApplicationResponse,
+    application: PutApplicationRequest,
     db: Session = Depends(get_db),
     token: dict = Depends(decode_token),
 ):
@@ -53,7 +57,7 @@ def update_application(
         db.query(Application)
         .filter(
             Application.public_id == application.public_id,
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
         )
         .first()
     )
@@ -74,7 +78,9 @@ def delete_application(
 ):
     has_application = (
         db.query(Application)
-        .filter(Application.public_id == public_id, Application.owner_id == token["id"])
+        .filter(
+            Application.public_id == public_id, Application.owner_id == token["sub"]
+        )
         .first()
     )
 

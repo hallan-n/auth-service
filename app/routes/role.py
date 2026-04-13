@@ -25,7 +25,7 @@ def get_role(
             db.query(Role)
             .join(Application)
             .filter(
-                Application.owner_id == token["id"],
+                Application.owner_id == token["sub"],
                 Application.public_id == application_public_id,
                 Role.id == id,
             )
@@ -36,7 +36,7 @@ def get_role(
         db.query(Role)
         .join(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .all()
@@ -53,7 +53,7 @@ def create_role(
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .first()
@@ -78,7 +78,7 @@ def update_role(
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .first()
@@ -90,7 +90,7 @@ def update_role(
     has_role = (
         db.query(Role)
         .join(Application)
-        .filter(Application.owner_id == token["id"], Role.id == role.id)
+        .filter(Application.owner_id == token["sub"], Role.id == role.id)
         .first()
     )
 
@@ -114,7 +114,7 @@ def delete_role(
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == token["id"],
+            Application.owner_id == token["sub"],
             Application.public_id == application_public_id,
         )
         .first()
@@ -126,7 +126,7 @@ def delete_role(
     has_role = (
         db.query(Role)
         .join(Application)
-        .filter(Application.owner_id == token["id"], Role.id == id)
+        .filter(Application.owner_id == token["sub"], Role.id == id)
         .first()
     )
 

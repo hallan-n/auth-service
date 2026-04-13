@@ -14,3 +14,6 @@ class CreateUserResponse(BaseModel):
 class GetUserResponse(BaseModel):
     email: EmailStr
     public_id: UUID4
+
+
+class LoginRequest(CreateUserRequest): ...
