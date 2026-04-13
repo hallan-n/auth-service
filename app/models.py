@@ -71,5 +71,5 @@ class AppUser(Base):
     application: Mapped["Application"] = relationship(back_populates="app_users")
 
     # 🎭 UMA role por usuário dentro da app
-    role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"))
+    role_id: Mapped[int | None] = mapped_column(ForeignKey("roles.id"), nullable=True)
     role: Mapped["Role"] = relationship(back_populates="app_users")
