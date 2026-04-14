@@ -7,9 +7,7 @@ class CreateAppUserRequest(BaseModel):
 
 
 class CreateAppUserResponse(BaseModel):
-    id: int
     email: EmailStr
-    password: str
     public_id: UUID4
     role_id: int | None
 

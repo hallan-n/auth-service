@@ -7,3 +7,6 @@ class CreateRoleRequest(BaseModel):
 
 class CreateRoleResponse(CreateRoleRequest):
     id: int
+
+
+class GetRoleResponse(CreateRoleResponse): ...

@@ -3,7 +3,7 @@ from fastapi import Depends, APIRouter, HTTPException
 from models import Role, Application, User
 from sqlalchemy.orm import Session
 from schemas.common import ResponseMessage
-from schemas.role import CreateRoleRequest, CreateRoleResponse
+from schemas.role import CreateRoleRequest, CreateRoleResponse, GetRoleResponse
 from security import get_current_owner
 from pydantic import UUID4
 
@@ -12,7 +12,7 @@ route = APIRouter(prefix="/role", tags=["Regras"])
 
 @route.get(
     "/{application_public_id}",
-    response_model=CreateRoleResponse | list[CreateRoleResponse],
+    response_model=GetRoleResponse | list[GetRoleResponse],
 )
 def get_role(
     application_public_id: UUID4,

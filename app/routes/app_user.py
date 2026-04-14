@@ -237,89 +237,52 @@ def auth_app_user(
     app_user: AuthAppUserRequest,
     application_public_id: UUID4,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_app_user),
 ):
+    has_user = db.query(AppUser).filter(AppUser.email == app_user.email).first()
+    if not has_user:
+        raise HTTPException(401, "Credenciais incorretas.")
+
+    if not check_hash(has_user.password, app_user.password):
+        raise HTTPException(401, "Credenciais incorretas.")
+
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == user.id,
             Application.public_id == application_public_id,
+            Application.id == has_user.application_id,
         )
         .first()
     )
 
     if not has_application:
-        raise HTTPException(404, "Aplicação não encontrada")
+        raise HTTPException(401, "Aplicação não encontrada")
 
-    has_app_user = (
-        db.query(AppUser)
-        .join(Application)
-        .filter(
-            Application.owner_id == user.id,
-            Application.public_id == application_public_id,
-            AppUser.email == app_user.email,
-        )
-        .first()
-    )
-
-    if not has_app_user:
-        raise HTTPException(400, "Usuário da aplicação não encontrado")
-
-    if not check_hash(has_app_user.password, app_user.password):
-        raise HTTPException(404, "Credenciais incorretas.")
-
-    data = {"sub": f"app_user:{has_app_user.id}", "type": "app_user"}
+    data = {"sub": f"app_user:{has_user.id}", "type": "app_user"}
     access_token = create_access_token(data)
     return {"access_token": access_token, "token_type": "bearer"}
 
 
 @route.get(
     "/{application_public_id}/me",
-    response_model=GetAppUserResponse | list[GetAppUserResponse],
+    response_model=GetAppUserResponse,
     tags=["Usuários dos Apps"],
 )
 def get_me(
     application_public_id: UUID4,
-    id: int = None,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_owner),
+    user: AppUser = Depends(get_current_app_user),
 ):
 
     has_application = (
         db.query(Application)
         .filter(
-            Application.owner_id == user.id,
             Application.public_id == application_public_id,
+            Application.id == user.application_id,
         )
         .first()
     )
 
     if not has_application:
-        raise HTTPException(404, "Aplicação não encontrada")
+        raise HTTPException(401, "Credenciais incorretas")
 
-    if id:
-        has_app_user = (
-            db.query(AppUser)
-            .join(Application)
-            .filter(
-                Application.owner_id == user.id,
-                Application.public_id == application_public_id,
-                AppUser.id == id,
-            )
-            .first()
-        )
-
-        if not has_app_user:
-            raise HTTPException(400, "Usuário da aplicação não encontrado")
-
-        return has_app_user
-
-    return (
-        db.query(AppUser)
-        .join(Application)
-        .filter(
-            Application.owner_id == user.id,
-            Application.public_id == application_public_id,
-        )
-        .all()
-    )
+    return user

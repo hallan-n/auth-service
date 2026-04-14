@@ -57,7 +57,9 @@ def _get_current_user(
         return {"type": "owner", "user": user}
 
     if payload.get("type") == "app_user":
-        user = db.query(AppUser).filter(AppUser.id == int(user_id)).first()
+        user = (
+            db.query(AppUser).filter(AppUser.id == int(user_id.split(":")[-1])).first()
+        )
 
         if not user:
             raise HTTPException(401, "Usuário do app inválido")
